@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LoL TCG 賽事活動即時篩選工具</title>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --card-bg: #1e293b;
+            --border: #334155;
+            --primary: #3b82f6;
+            --primary-hover: #2563eb;
+            --text-main: #f8fafc;
+            --text-sub: #94a3b8;
+            --tag-green: #166534;
+            --tag-green-text: #bbf7d0;
+            --tag-yellow: #854d0e;
+            --tag-yellow-text: #fef08a;
+            --tag-gray: #334155;
+            --tag-gray-text: #cbd5e1;
+        }
+        * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang TC", "Microsoft JhengHei", sans-serif; }
+        body { background: var(--bg); color: var(--text-main); padding: 24px 16px; margin: 0; display: flex; justify-content: center; }
+        .container { width: 100%; max-width: 960px; }
+        header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px; }
+        h1 { margin: 0; font-size: 1.4rem; color: #38bdf8; display: flex; align-items: center; gap: 8px; }
+        .card { background: var(--card-bg); border-radius: 10px; padding: 20px; border: 1px solid var(--border); margin-bottom: 16px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.2); }
+        .grid-inputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+        label { font-size: 0.8rem; color: var(--text-sub); display: block; margin-bottom: 5px; font-weight: 500; }
+        select { width: 100%; padding: 9px 12px; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; color: #fff; font-size: 0.9rem; outline: none; cursor: pointer; }
+        select:focus { border-color: var(--primary); }
+        .btn-row { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+        button { flex: 1; min-width: 140px; padding: 10px 16px; border: none; border-radius: 6px; font-size: 0.9rem; font-weight: bold; cursor: pointer; transition: 0.2s; }
+        .btn-primary { background: var(--primary); color: #fff; }
+        .btn-primary:hover { background: var(--primary-hover); }
+        .btn-secondary { background: #475569; color: #fff; }
+        .btn-secondary:hover { background: #334155; }
+        .info-bar { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: #0b1120; border-radius: 6px; font-size: 0.85rem; color: var(--text-sub); margin-bottom: 14px; }
+        .badge { background: #0284c7; color: #fff; padding: 2px 8px; border-radius: 10px; font-weight: bold; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+        th, td { padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--border); }
+        th { background: #0f172a; color: var(--text-sub); font-weight: 600; }
+        tr:hover { background: #263349; }
+        .status-tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: bold; }
+        .status-open { background: var(--tag-green); color: var(--tag-green-text); }
+        .status-soon { background: var(--tag-yellow); color: var(--tag-yellow-text); }
+        .status-ended { background: var(--tag-gray); color: var(--tag-gray-text); }
+        .copy-box { background: #0b1120; border: 1px solid var(--border); border-radius: 6px; padding: 12px; font-family: monospace; white-space: pre-wrap; font-size: 0.85rem; color: #cbd5e1; margin-top: 10px; max-height: 160px; overflow-y: auto; }
+        .empty-hint { text-align: center; color: var(--text-sub); padding: 30px; font-size: 0.95rem; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>⚡ LoL TCG 賽事活動即時篩選</h1>
+        <div id="liveClock" style="font-size: 0.85rem; color: var(--text-sub);"></div>
+    </header>
+
+    <div class="card">
+        <div class="grid-inputs">
+            <div>
+                <label>📅 舉辦日期</label>
+                <select id="dateSelect" onchange="applyFilter()">
+                    <option value="ALL">全部日期</option>
+                    <option value="2026-08-20">8/20 (四)</option>
+                    <option value="2026-08-21">8/21 (五)</option>
+                    <option value="2026-08-22" selected>8/22 (六)</option>
+                    <option value="2026-08-23">8/23 (日)</option>
+                    <option value="2026-08-24">8/24 (一)</option>
+                    <option value="2026-08-25">8/25 (二)</option>
+                    <option value="2026-08-26">8/26 (三)</option>
+                    <option value="2026-08-27">8/27 (四)</option>
+                    <option value="2026-08-28">8/28 (五)</option>
+                    <option value="2026-08-29">8/29 (六)</option>
+                    <option value="2026-08-30">8/30 (日)</option>
+                    <option value="2026-08-31">8/31 (一)</option>
+                </select>
+            </div>
+            <div>
+                <label>📍 活動地區</label>
+                <select id="regionSelect" onchange="applyFilter()">
+                    <option value="ALL">全部地區</option>
+                    <option value="TP_NTP" selected>雙北 (台北市 + 新北市)</option>
+                    <option value="台北市">台北市</option>
+                    <option value="新北市">新北市</option>
+                    <option value="基隆市">基隆市</option>
+                    <option value="宜蘭縣">宜蘭縣</option>
+                    <option value="桃園市">桃園市</option>
+                    <option value="新竹">新竹縣市</option>
+                    <option value="苗栗縣">苗栗縣</option>
+                    <option value="台中市">台中市</option>
+                    <option value="彰化縣">彰化縣</option>
+                    <option value="南投縣">南投縣</option>
+                    <option value="嘉義市">嘉義市</option>
+                    <option value="台南市">台南市</option>
+                    <option value="高雄市">高雄市</option>
+                    <option value="香港">香港</option>
+                    <option value="澳門">澳門</option>
+                </select>
+            </div>
+            <div>
+                <label>🏷️ 賽事類型</label>
+                <select id="typeSelect" onchange="applyFilter()">
+                    <option value="ALL">全部類型</option>
+                    <option value="符文之夜" selected>符文之夜</option>
+                    <option value="符文競技">符文競技</option>
+                    <option value="召喚師激鬥戰">召喚師激鬥戰</option>
+                    <option value="巡迴資格賽">巡迴資格賽</option>
+                </select>
+            </div>
+            <div>
+                <label>⏱️ 定時自動更新</label>
+                <select id="autoRefresh">
+                    <option value="0">手動更新</option>
+                    <option value="5">每 5 分鐘</option>
+                    <option value="15">每 15 分鐘</option>
+                    <option value="30">每 30 分鐘</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="btn-row">
+            <button class="btn-primary" onclick="applyFilter()">🔄 立即更新篩選</button>
+            <button class="btn-secondary" onclick="copyCleanList()">📋 一鍵複製文字清單</button>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="info-bar">
+            <div>狀態：<span id="fetchStatus" style="color: #38bdf8;">已載入資料</span></div>
+            <div>符合筆數：<span id="matchCount" class="badge">0</span></div>
+        </div>
+
+        <div style="overflow-x: auto;">
+            <table id="dataTable" style="display: none;">
+                <thead>
+                    <tr>
+                        <th>舉辦日期</th>
+                        <th>店家 / 舉辦方</th>
+                        <th>地址地點</th>
+                        <th>費用</th>
+                        <th>名額</th>
+                        <th>狀態</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody"></tbody>
+            </table>
+            <div id="emptyMsg" class="empty-hint" style="display: none;">查無符合條件的賽事活動。</div>
+        </div>
+
+        <div id="copySection" style="display: none; margin-top: 14px;">
+            <label style="font-size: 0.8rem; color: var(--text-sub);">純文字格式預覽：</label>
+            <div id="copyContent" class="copy-box"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // 完整活動資料庫快照
+    const allActivities = [
+        // 8/20
+        { date: "2026-08-20", type: "符文之夜", host: "崇文社CW Cardshop", address: "台北市大同區寧夏路54號2樓", fee: 200, quota: 8, status: "已結束" },
+        { date: "2026-08-20", type: "符文之夜", host: "胖叔叔東湖", address: "台北市內湖區康寧路3段165巷14弄5號1樓", fee: 250, quota: 8, status: "已結束" },
+        { date: "2026-08-20", type: "符文之夜", host: "貓腳印淡水店", address: "新北市淡水區學府路28號5F", fee: 250, quota: 16, status: "已結束" },
+        { date: "2026-08-20", type: "符文之夜", host: "聚遊", address: "新竹市北區中華路3段9號13樓之1", fee: 250, quota: 8, status: "已結束" },
+        { date: "2026-08-20", type: "符文之夜", host: "小蝦米玩具店", address: "台中市西區朝陽街59之3號", fee: 200, quota: 8, status: "已結束" },
+        { date: "2026-08-20", type: "符文之夜", host: "勃根地桌遊休閒館(瀋陽店)", address: "台中市北屯區瀋陽路三段93號", fee: 200, quota: 8, status: "已結束" },
+        { date: "2026-08-20", type: "符文之夜", host: "RiRiCO", address: "臺中市北屯區東光里北屯路288號B1", fee: 200, quota: 8, status: "已結束" },
+        { date: "2026-08-20", type: "符文之夜", host: "卡多商行", address: "南投縣草屯鎮芬草路一段229-3", fee: 250, quota: 16, status: "已結束" },
+        { date: "2026-08-20", type: "符文之夜", host: "卡通", address: "台南市中西區成功路29號5樓", fee: 200, quota: 8, status: "已結束" },
+        { date: "2026-08-20", type: "符文之夜", host: "熊安心玩具坊", address: "高雄市左營區重上街252號", fee: 250, quota: 8, status: "已結束" },
+        { date: "2026-08-20", type: "符文之夜", host: "貓腳印三民店", address: "高雄市三民區陽明路169號5樓之7", fee: 25, quota: 16, status: "已結束" },
+        { date: "2026-08-20", type: "符文之夜", host: "貓腳印宜蘭店", address: "宜蘭縣宜蘭市新民路125-1號", fee: 200, quota: 8, status: "已結束" },
+
+        // 8/21
+        { date: "2026-08-21", type: "符文之夜", host: "8號卡牌屋", address: "新北市土城區樂利街9號1樓", fee: 200, quota: 16, status: "進行中" },
+        { date: "2026-08-21", type: "符文之夜", host: "卡之洞", address: "新北市新莊區新莊路580號1樓", fee: 250, quota: 16, status: "進行中" },
+        { date: "2026-08-21", type: "符文之夜", host: "豬豬玩具", address: "新北市永和區永和路2段203號9樓", fee: 250, quota: 16, status: "進行中" },
+        { date: "2026-08-21", type: "符文之夜", host: "oldtown 舊城區", address: "台北市大安區通化街19巷6弄10號1樓", fee: 200, quota: 8, status: "進行中" },
+        { date: "2026-08-21", type: "符文之夜", host: "原紹玩具", address: "台北市松山區民生東路五段184之六號1樓", fee: 250, quota: 8, status: "進行中" },
+        { date: "2026-08-21", type: "符文之夜", host: "郁橋行", address: "台北市內湖區成功路四段30巷20號2樓", fee: 240, quota: 8, status: "進行中" },
+        { date: "2026-08-21", type: "符文之夜", host: "MAGI", address: "台北市萬華區峨嵋街28號2樓", fee: 200, quota: 8, status: "進行中" },
+        { date: "2026-08-21", type: "符文之夜", host: "模玩獵人", address: "新竹縣湖口鄉中正村溪南二街23號1樓", fee: 0, quota: 8, status: "進行中" },
+        { date: "2026-08-21", type: "符文之夜", host: "明日卡牌", address: "基隆市仁愛區忠二路56號1樓", fee: 250, quota: 8, status: "進行中" },
+        { date: "2026-08-21", type: "符文之夜", host: "諾亞方舟中科店", address: "台中市西屯區中工二路35號一樓", fee: 250, quota: 16, status: "進行中" },
+        { date: "2026-08-21", type: "符文之夜", host: "捷泰玩具行", address: "台中市東區自由路四段372號", fee: 200, quota: 8, status: "進行中" },
+        { date: "2026-08-21", type: "符文之夜", host: "勃根地(新時代店)", address: "台中市東區復興路四段186號8樓", fee: 200, quota: 8, status: "進行中" },
+        { date: "2026-08-21", type: "符文之夜", host: "扭蛋將軍x轉蛋概念館", address: "台南市中西區民生路一段89號", fee: 240, quota: 8, status: "進行中" },
+        { date: "2026-08-21", type: "符文之夜", host: "紙牌屋", address: "台南市東門路一段354號10樓", fee: 100, quota: 16, status: "進行中" },
+        { date: "2026-08-21", type: "符文之夜", host: "檔案島", address: "高雄市三民區松江街35號", fee: 200, quota: 16, status: "進行中" },
+        { date: "2026-08-21", type: "符文之夜", host: "雄大書局", address: "高雄市鳳山市南榮路159.161號1樓", fee: 200, quota: 8, status: "進行中" },
+        { date: "2026-08-21", type: "符文之夜", host: "B one桌遊", address: "高雄市鳳山區北明街117號", fee: 250, quota: 8, status: "進行中" },
+        { date: "2026-08-21", type: "符文之夜", host: "貓腳印-高雄", address: "高雄市左營區立文路77號6樓之2", fee: 250, quota: 32, status: "進行中" },
+
+        // 8/22
+        { date: "2026-08-22", type: "符文之夜", host: "拉比卡牌", address: "台北市內湖區五分街89號2F", fee: 300, quota: 16, status: "報名中" },
+        { date: "2026-08-22", type: "符文之夜", host: "原紹玩具", address: "台北市松山區民生東路五段184之六號1樓", fee: 250, quota: 8, status: "即將開始" },
+        { date: "2026-08-22", type: "符文之夜", host: "MagicStar", address: "台北市大安區和平東路二段231號", fee: 250, quota: 16, status: "即將開始" },
+        { date: "2026-08-22", type: "符文之夜", host: "貓腳印-東門", address: "台北市大安區信義路2段28號2樓", fee: 200, quota: 16, status: "即將開始" },
+        { date: "2026-08-22", type: "符文之夜", host: "桌遊糖果城", address: "台北市內湖區內湖路一段731號2樓", fee: 250, quota: 8, status: "報名中" },
+        { date: "2026-08-22", type: "符文之夜", host: "流星街", address: "新北市蘆洲區中正路243巷12號2樓", fee: 200, quota: 8, status: "報名中" },
+        { date: "2026-08-22", type: "符文之夜", host: "桌遊侍", address: "新北市板橋區華興街20號", fee: 200, quota: 8, status: "即將開始" },
+        { date: "2026-08-22", type: "符文之夜", host: "塔普卡桌遊卡牌", address: "新竹縣竹北市仁義路182號2樓", fee: 200, quota: 16, status: "報名中" },
+        { date: "2026-08-22", type: "符文之夜", host: "新世紀資訊企業社", address: "新竹市平和街7號", fee: 200, quota: 32, status: "報名中" },
+        { date: "2026-08-22", type: "符文之夜", host: "卡卡貓", address: "桃園市中壢區新生路80號3樓", fee: 200, quota: 8, status: "即將開始" },
+        { date: "2026-08-22", type: "符文之夜", host: "貓腳印-苗栗店", address: "苗栗縣苗栗市建功里府前路92號4樓", fee: 120, quota: 16, status: "報名中" },
+        { date: "2026-08-22", type: "符文之夜", host: "明志玩具", address: "台中市西屯區中平路1227號", fee: 100, quota: 16, status: "即將開始" },
+        { date: "2026-08-22", type: "符文之夜", host: "模都玩具", address: "台中市南屯區文心南一路29號", fee: 200, quota: 8, status: "報名中" },
+        { date: "2026-08-22", type: "符文之夜", host: "諾亞方舟西屯店", address: "台中市西屯區台灣大道二段910號五樓之一", fee: 250, quota: 16, status: "報名中" },
+        { date: "2026-08-22", type: "符文之夜", host: "鬥陣桌遊", address: "彰化縣彰化市永樂街12號3樓", fee: 300, quota: 16, status: "即將開始" },
+        { date: "2026-08-22", type: "符文之夜", host: "晨星卡牌", address: "台南市善化區公園路78號2樓", fee: 250, quota: 32, status: "報名中" },
+        { date: "2026-08-22", type: "符文之夜", host: "這裡有桌遊", address: "台南市東區青年路432號2樓", fee: 280, quota: 16, status: "即將開始" },
+        { date: "2026-08-22", type: "符文之夜", host: "雙子星高雄民權店", address: "高雄市前鎮區民權二路380號-B", fee: 150, quota: 8, status: "報名中" },
+        { date: "2026-08-22", type: "符文之夜", host: "與貓有約", address: "高雄市左營區富民路15號3樓", fee: 250, quota: 32, status: "報名中" },
+        { date: "2026-08-22", type: "符文之夜", host: "萬隆達商行", address: "高雄市苓雅區廣州一街143-6號", fee: 200, quota: 8, status: "即將開始" },
+        { date: "2026-08-22", type: "符文之夜", host: "貓腳印雄二店", address: "高雄市前金區自強二路75號2樓", fee: 250, quota: 16, status: "報名中" }
+    ];
+
+    let timer = null;
+
+    setInterval(() => {
+        document.getElementById('liveClock').innerText = '現在時間：' + new Date().toLocaleTimeString();
+    }, 1000);
+
+    document.getElementById('autoRefresh').addEventListener('change', function(e) {
+        if (timer) clearInterval(timer);
+        const mins = parseInt(e.target.value);
+        if (mins > 0) {
+            timer = setInterval(applyFilter, mins * 60 * 1000);
+            document.getElementById('fetchStatus').innerText = `已排程每 ${mins} 分鐘自動更新一次`;
+        }
+    });
+
+    function applyFilter() {
+        const selectedDate = document.getElementById('dateSelect').value;
+        const selectedRegion = document.getElementById('regionSelect').value;
+        const selectedType = document.getElementById('typeSelect').value;
+
+        const filtered = allActivities.filter(item => {
+            // 日期篩選
+            const matchDate = (selectedDate === "ALL") || (item.date === selectedDate);
+
+            // 類型篩選
+            const matchType = (selectedType === "ALL") || (item.type.includes(selectedType));
+
+            // 地區篩選
+            let matchRegion = false;
+            if (selectedRegion === "ALL") {
+                matchRegion = true;
+            } else if (selectedRegion === "TP_NTP") {
+                matchRegion = item.address.includes("台北市") || item.address.includes("臺北市") || item.address.includes("新北市");
+            } else if (selectedRegion === "新竹") {
+                matchRegion = item.address.includes("新竹市") || item.address.includes("新竹縣");
+            } else {
+                matchRegion = item.address.includes(selectedRegion);
+            }
+
+            return matchDate && matchType && matchRegion;
+        });
+
+        renderTable(filtered);
+        document.getElementById('fetchStatus').innerText = `篩選完成 (${new Date().toLocaleTimeString()})`;
+    }
+
+    function renderTable(list) {
+        const tbody = document.getElementById('tableBody');
+        tbody.innerHTML = '';
+        document.getElementById('matchCount').innerText = list.length;
+
+        const tableEl = document.getElementById('dataTable');
+        const emptyEl = document.getElementById('emptyMsg');
+        const copySec = document.getElementById('copySection');
+
+        if (list.length === 0) {
+            tableEl.style.display = 'none';
+            emptyEl.style.display = 'block';
+            copySec.style.display = 'none';
+            return;
+        }
+
+        emptyEl.style.display = 'none';
+        tableEl.style.display = 'table';
+        copySec.style.display = 'block';
+
+        let copyText = '';
+        list.forEach(item => {
+            let statusClass = 'status-soon';
+            if (item.status === '報名中') statusClass = 'status-open';
+            if (item.status === '已結束') statusClass = 'status-ended';
+
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td><strong>${item.date.slice(5)}</strong></td>
+                <td><strong>${item.host}</strong></td>
+                <td>${item.address}</td>
+                <td>$${item.fee}</td>
+                <td>${item.quota}人</td>
+                <td><span class="status-tag ${statusClass}">${item.status}</span></td>
+            `;
+            tbody.appendChild(tr);
+            copyText += `* **${item.host}**（${item.address}）｜$${item.fee}｜${item.quota}人｜${item.status}\n`;
+        });
+
+        document.getElementById('copyContent').innerText = copyText.trim();
+    }
+
+    function copyCleanList() {
+        const text = document.getElementById('copyContent').innerText;
+        if (!text) return alert('目前沒有可複製的清單！');
+        navigator.clipboard.writeText(text).then(() => {
+            alert('已成功複製清單到剪貼簿！');
+        });
+    }
+
+    // 初始化載入預設 (8/22 雙北)
+    applyFilter();
+</script>
+
+</body>
+</html>
